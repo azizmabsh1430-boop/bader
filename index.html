@@ -218,6 +218,44 @@ function saveDay(k,t){days[k]={tasks:t};persist("d"+k,{tasks:t});render()}
 function saveG(){persist("goals",G);render()}
 function gAdd(id,d){if(mode==="loading")return;const x=G.items.find(i=>i.id===id);if(!x)return;const nv=Math.max(0,Math.min(x.total,x.done+d));d=nv-x.done;if(!d)return render();x.done=nv;const T=today(),L=G.log[T]=G.log[T]||{};L[id]=(L[id]||0)+d;saveG()}
 function saveSet(){persist("settings",{start:S.start,tpls:S.tpls});render()}
+function backup(){
+  const data={settings:{start:S.start,tpls:S.tpls},goals:G,htasks:HT};
+  for(const k in H)data["h"+k]=H[k];
+  for(const k in days)data["d"+k]=days[k];
+  return{app:"bader",version:1,exported:new Date().toISOString(),data};
+}
+function doExport(){
+  try{
+    const blob=new Blob([JSON.stringify(backup(),null,1)],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="bader-backup-"+today()+".json";
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    setStatus("تم تصدير النسخة الاحتياطية");
+  }catch(e){setStatus("تعذّر التصدير")}
+}
+const isDayK=k=>/^\d{4}-\d{2}-\d{2}$/.test(k);
+async function doImport(file){
+  if(mode==="loading")return;
+  let o;try{o=JSON.parse(await file.text())}catch(e){return setStatus("الملف غير صالح")}
+  const d=o&&o.app==="bader"&&o.data&&typeof o.data==="object"?o.data:null;
+  if(!d)return setStatus("هذا الملف ليس نسخة احتياطية من بدر");
+  const nd={},nh={};let ns=null,ng=mkG(),nht={items:[{id:"acv",t:"شرب خل تفاح"},{id:"if",t:"صيام متقطع"}]};
+  for(const id in d){const v=d[id];if(!v||typeof v!=="object")continue;
+    if(id==="settings"){if(typeof v.start==="string"&&isDayK(v.start)&&v.tpls&&v.tpls.wk&&v.tpls.we)ns={start:v.start,tpls:v.tpls}}
+    else if(id==="goals"){if(Array.isArray(v.items))ng={items:v.items,log:v.log||{}}}
+    else if(id==="htasks"){if(Array.isArray(v.items))nht={items:v.items}}
+    else if(id[0]==="h"&&isDayK(id.slice(1)))nh[id.slice(1)]=v;
+    else if(id[0]==="d"&&isDayK(id.slice(1))&&v.tasks)nd[id.slice(1)]=v}
+  if(!ns)return setStatus("الملف ناقص: ما فيه إعدادات صالحة");
+  const nDays=Object.keys(nd).length;
+  if(!confirm("بيتم استبدال كل بياناتك الحالية ببيانات النسخة ("+nDays+" يوم). متأكد؟"))return setStatus("تم إلغاء الاستيراد");
+  const old=["settings","goals","htasks",...Object.keys(H).map(k=>"h"+k),...Object.keys(days).map(k=>"d"+k)];
+  S=ns;G=ng;HT=nht;H=nh;days=nd;BK="";pm=pw=null;sel=hsel=today();
+  const all={settings:S,goals:G,htasks:HT};for(const k in H)all["h"+k]=H[k];for(const k in days)all["d"+k]=days[k];
+  if(mode==="db"&&col){old.filter(id=>!(id in all)).forEach(id=>{chain[id]=(chain[id]||Promise.resolve()).then(()=>col.doc(id).delete()).catch(()=>{})})}
+  else{try{Object.keys(localStorage).filter(k=>k.startsWith("j5:")).forEach(k=>localStorage.removeItem(k))}catch(e){}}
+  for(const id in all)persist(id,all[id]);
+  render();setStatus("تم استيراد النسخة الاحتياطية ("+nDays+" يوم)");
+}
 function setStatus(m){const e=$("status");if(e)e.textContent=m}
 
 function list(tasks,ctx){
@@ -367,7 +405,10 @@ function viewSettings(){
   <h3>القوائم اليومية الثابتة</h3><p class="note">تطلع تلقائياً في كل يوم ما عدّلته بنفسك. الأيام اللي عدّلت فيها تحتفظ بمهامها.</p>
   <div class="crumbs">${["wk","we"].map(g=>`<button data-a="tg" data-g="${g}" style="${g===tg?"font-weight:700;text-decoration:none":""}">${GN[g]}</button>`).join("")}</div>
   ${list(S.tpls[tg],"tpl")}
-  <div class="field"><label>طبّق القائمة الثابتة على اليوم</label><p class="note">يمسح تعديلات اليوم ويرجّع القائمة الثابتة.</p><button class="btn" data-a="reset">طبّق على اليوم</button></div><p class="status" id="status"></p>`;
+  <div class="field"><label>طبّق القائمة الثابتة على اليوم</label><p class="note">يمسح تعديلات اليوم ويرجّع القائمة الثابتة.</p><button class="btn" data-a="reset">طبّق على اليوم</button></div>
+  <h3>نسخة احتياطية</h3><p class="note">احفظ كل بياناتك (المهام، الأهداف، الصحة، الإعدادات) في ملف، وارجعها متى ما احتجت أو على جهاز ثاني.</p>
+  <div class="field"><label>تصدير</label><p class="note" style="margin-top:0">ينزّل ملف JSON فيه كل بياناتك.</p><button class="btn" data-a="export">صدّر نسخة احتياطية</button></div>
+  <div class="field"><label for="imp">استيراد</label><p class="note" style="margin-top:0">يستبدل بياناتك الحالية كلها ببيانات الملف.</p><input type="file" id="imp" accept="application/json,.json" hidden><button class="btn" data-a="import">استورد من ملف</button></div><p class="status" id="status"></p>`;
 }
 
 function view(){const h=location.hash.slice(1);return["today","plan","report","health","settings"].includes(h)?h:"today"}
@@ -414,6 +455,8 @@ document.addEventListener("click",e=>{
   else if(a==="day"){sel=b.dataset.k;location.hash="today";render();scrollTo(0,0)}
   else if(a==="tog")edit(b.dataset.s,b.dataset.i,(T,s,i)=>{if(i>-1)T[s][i].done=!T[s][i].done});
   else if(a==="del")edit(b.dataset.s,b.dataset.i,(T,s,i)=>{if(i>-1)T[s].splice(i,1)});
+  else if(a==="export")doExport();
+  else if(a==="import"&&mode!=="loading"){const f=$("imp");f.value="";f.click()}
   else if(a==="reset"&&mode!=="loading"){saveDay(today(),fromTpl(today()));setStatus("تم تطبيق القائمة على اليوم")}
 });
 document.addEventListener("change",e=>{
@@ -421,6 +464,7 @@ document.addEventListener("change",e=>{
   if(t.dataset.a==="mv")edit(t.dataset.s,t.dataset.i,(T,s,i)=>{if(i>-1){const[x]=T[s].splice(i,1);(T[t.value]=T[t.value]||[]).push(x)}});
   else if(t.classList.contains("hin"))hset(t.dataset.f,t.value===""?null:Math.max(0,+t.value));
   else if(t.classList.contains("gin")){const x=G.items.find(i=>i.id===t.dataset.id);if(x&&t.value!=="")gAdd(x.id,Math.round(+t.value)-x.done)}
+  else if(t.id==="imp"&&t.files&&t.files[0])doImport(t.files[0]);
   else if(t.id==="start"&&t.value&&mode!=="loading"){S.start=t.value;pm=pw=null;saveSet()}
 });
 document.addEventListener("submit",e=>{
