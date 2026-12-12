@@ -82,6 +82,11 @@ button{cursor:pointer}
 .field{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:16px}
 .field label{display:block;font-weight:700;margin-bottom:8px}
 .field input[type=date]{height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.gs{display:grid;grid-template-columns:1fr 72px 80px 52px;gap:8px;align-items:center;margin-top:10px}
+.gs input{min-width:0;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);color:inherit;font-size:16px}
+.gs button{height:44px;border:0;border-radius:12px;background:var(--line);color:inherit;font-size:20px}
+.gs.hd{margin-top:0;font-size:13px;color:var(--mute)}
+.gs.new button{background:var(--acc);color:var(--bg);font-size:15px;font-weight:700}
 .btn{height:44px;border:0;border-radius:12px;padding:0 16px;background:var(--acc);color:var(--bg);font-weight:700;margin-top:10px}
 h3{font-size:19px;margin:24px 4px 0}
 </style>
@@ -279,6 +284,7 @@ function bigCard(st,label){const p=Math.round(st.p*100);return `<div class="big"
 function bar(lbl,p,c,act){p=Math.round(p*100);return `<div class="row"${act||""}><span>${lbl}</span><span class="tr"><i style="width:${p}%;background:${c}"></i></span><span>${p}%</span></div>`}
 function goalsHtml(){
   const T=today(),left=Math.max(1,TOTAL-Math.max(0,dayN(T))+1),tot=G.items.reduce((a,x)=>a+x.done/x.total,0)/G.items.length;
+  if(!G.items.length)return `<h3>اختبار القدرات</h3><p class="note">ما فيه أهداف. أضفها من الإعدادات.</p>`;
   return `<h3>اختبار القدرات · ${Math.round(tot*100)}%</h3>`+G.items.map(x=>{
     const p=Math.round(x.done/x.total*100),td=(G.log[T]||{})[x.id]||0,rem=x.total-x.done,big=x.total>=100;
     let wk=0;for(let i=0;i<7;i++)wk+=(G.log[addD(T,-i)]||{})[x.id]||0;
@@ -362,8 +368,12 @@ function draw(el){
 }
 
 function viewSettings(){
-  $("head").innerHTML=`<h1>الإعدادات</h1><div class="sub">تاريخ البداية وقائمة المهام اليومية الثابتة</div>`;
+  $("head").innerHTML=`<h1>الإعدادات</h1><div class="sub">تاريخ البداية وأهداف القدرات وقائمة المهام اليومية الثابتة</div>`;
   $("view").innerHTML=`<div class="field"><label for="start">تاريخ بداية المشروع</label><p class="note" style="margin-top:0">اختر اليوم من التقويم، ويطلع لك تحت بالهجري.</p><input type="date" id="start" value="${esc(S.start)}"><p class="note">البداية: ${fmt(S.start,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}<br>النهاية: ${fmt(addD(S.start,TOTAL-1),{weekday:"long",day:"numeric",month:"long",year:"numeric"})} · ${TOTAL} يوم</p></div>
+  <h3>أهداف القدرات</h3><p class="note">عدّل الاسم أو العدد الكلي أو الوحدة، أو أضف هدف جديد. التقدم اللي سجلته يبقى كما هو.</p>
+  <div class="field"><div class="gs hd"><span>الهدف</span><span>العدد الكلي</span><span>الوحدة</span><span></span></div>
+  ${G.items.map(x=>`<div class="gs"><input class="gset" data-id="${esc(x.id)}" data-f="name" value="${esc(x.name)}" aria-label="اسم الهدف"><input class="gset" data-id="${esc(x.id)}" data-f="total" type="number" inputmode="numeric" min="1" value="${x.total}" aria-label="العدد الكلي لـ ${esc(x.name)}"><input class="gset" data-id="${esc(x.id)}" data-f="unit" value="${esc(x.unit)}" aria-label="وحدة ${esc(x.name)}"><button data-a="gdel" data-id="${esc(x.id)}" aria-label="احذف ${esc(x.name)}">×</button></div>`).join("")}
+  <form class="gs new" data-g="1"><input name="name" placeholder="هدف جديد" aria-label="اسم الهدف الجديد" required><input name="total" type="number" inputmode="numeric" min="1" placeholder="العدد" aria-label="العدد الكلي" required><input name="unit" placeholder="الوحدة" aria-label="الوحدة"><button aria-label="أضف الهدف">أضف</button></form></div>
   <h3>القوائم اليومية الثابتة</h3><p class="note">تطلع تلقائياً في كل يوم ما عدّلته بنفسك. الأيام اللي عدّلت فيها تحتفظ بمهامها.</p>
   <div class="crumbs">${["wk","we"].map(g=>`<button data-a="tg" data-g="${g}" style="${g===tg?"font-weight:700;text-decoration:none":""}">${GN[g]}</button>`).join("")}</div>
   ${list(S.tpls[tg],"tpl")}
@@ -407,6 +417,7 @@ document.addEventListener("click",e=>{
   else if(a==="ht")hset("done",{[b.dataset.i]:!(H[hsel]?.done?.[b.dataset.i])});
   else if(a==="hdel"&&mode!=="loading"){HT={items:HT.items.filter(x=>x.id!==b.dataset.i)};persist("htasks",HT);render()}
   else if(a==="hr"){hr=+b.dataset.r;render()}
+  else if(a==="gdel"&&mode!=="loading"){const x=G.items.find(i=>i.id===b.dataset.id);if(x&&(!x.done||confirm(`تحذف «${x.name}»؟ بينحذف معه التقدم المسجّل (${x.done} ${x.unit}).`))){G.items=G.items.filter(i=>i!==x);saveG()}}
   else if(a==="g")gAdd(b.dataset.id,+b.dataset.d);
   else if(a==="tg"){tg=b.dataset.g;render()}
   else if(a==="rm"){rm=+b.dataset.m;render()}
@@ -420,11 +431,15 @@ document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.a==="mv")edit(t.dataset.s,t.dataset.i,(T,s,i)=>{if(i>-1){const[x]=T[s].splice(i,1);(T[t.value]=T[t.value]||[]).push(x)}});
   else if(t.classList.contains("hin"))hset(t.dataset.f,t.value===""?null:Math.max(0,+t.value));
+  else if(t.classList.contains("gset")&&mode!=="loading"){const x=G.items.find(i=>i.id===t.dataset.id);if(!x)return;const f=t.dataset.f;
+    if(f==="total"){const n=Math.round(+t.value);if(n>=1){x.total=n;x.done=Math.min(x.done,n)}}else{const v=t.value.trim();if(v||f==="unit")x[f]=v}saveG()}
   else if(t.classList.contains("gin")){const x=G.items.find(i=>i.id===t.dataset.id);if(x&&t.value!=="")gAdd(x.id,Math.round(+t.value)-x.done)}
   else if(t.id==="start"&&t.value&&mode!=="loading"){S.start=t.value;pm=pw=null;saveSet()}
 });
 document.addEventListener("submit",e=>{
-  e.preventDefault();const f=e.target,inp=f.querySelector("input"),v=inp.value.trim();if(!v)return;
+  e.preventDefault();
+  if(e.target.dataset.g){const f=e.target,nm=f.elements.name.value.trim(),n=Math.round(+f.elements.total.value);if(mode==="loading"||!nm||!(n>=1))return;G.items.push({id:uid(),name:nm,unit:f.elements.unit.value.trim(),total:n,done:0});saveG();return}
+  const f=e.target,inp=f.querySelector("input"),v=inp.value.trim();if(!v)return;
   if(f.dataset.h){if(mode==="loading")return;HT={items:[...HT.items,{id:uid(),t:v}]};persist("htasks",HT);render();const ni=document.querySelector("form[data-h] input");if(ni)ni.focus();return}
   edit(f.dataset.s,null,T=>{(T[f.dataset.s]=T[f.dataset.s]||[]).push(view()==="settings"?{id:uid(),t:v}:{id:uid(),t:v,done:false})});
   const nf=document.querySelector(`form.add[data-s="${f.dataset.s}"] input`);if(nf)nf.focus();
