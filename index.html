@@ -108,6 +108,12 @@ button{cursor:pointer}
 .gs.new button{background:var(--acc);color:var(--bg);font-size:15px;font-weight:700}
 .btn{height:44px;border:0;border-radius:12px;padding:0 16px;background:var(--acc);color:var(--bg);font-weight:700;margin-top:10px}
 h3{font-size:18px;margin:22px 4px 0;color:#fff}
+.nt select,.nt input{height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);color:inherit;font-size:16px;min-width:0}
+.nt .loc{display:flex;gap:8px;flex-wrap:wrap}.nt .loc select{flex:1}
+.nt .loc .btn{margin-top:0;background:var(--line);color:inherit}
+.nr{display:grid;grid-template-columns:56px 64px 1fr;gap:8px;align-items:center;margin-top:8px;font-size:14px;white-space:nowrap}
+.nr.hd{font-size:13px;color:var(--mute);margin-top:12px}
+.nr b{font-weight:700}.nr small{color:var(--mute)}
 </style>
 
 <style>
@@ -197,7 +203,7 @@ const fmt=(k,o)=>parse(k).toLocaleDateString("ar-SA-u-ca-islamic-umalqura-nu-lat
 const mkTpl=g=>Object.fromEntries(SEC.map(([s])=>[s,DEF[g][s].map(t=>({id:uid(),t}))]));
 const mkTpls=()=>({wk:mkTpl("wk"),we:mkTpl("we")});
 
-let S={start:today(),tpls:mkTpls()};
+let S={start:today(),tpls:mkTpls(),ntf:null};
 const mkG=()=>({items:[{id:"verbal",name:"لفظي",unit:"قسم",total:320,done:0},{id:"quant",name:"كمّي",unit:"إصدار",total:20,done:0}],log:{}});
 let G=mkG();
 let H={},HT={items:[{id:"acv",t:"شرب خل تفاح"},{id:"if",t:"صيام متقطع"}]},hsel=today(),hr=7;
@@ -242,7 +248,7 @@ function persist(id,data){
 function saveDay(k,t){days[k]={tasks:t};persist("d"+k,{tasks:t});render()}
 function saveG(){persist("goals",G);render()}
 function gAdd(id,d){if(mode==="loading")return;const x=G.items.find(i=>i.id===id);if(!x)return;const nv=Math.max(0,Math.min(x.total,x.done+d));d=nv-x.done;if(!d)return render();x.done=nv;const T=today(),L=G.log[T]=G.log[T]||{};L[id]=(L[id]||0)+d;saveG()}
-function saveSet(){persist("settings",{start:S.start,tpls:S.tpls});render()}
+function saveSet(){persist("settings",{start:S.start,tpls:S.tpls,ntf:S.ntf});render()}
 function setStatus(m){const e=$("status");if(e)e.textContent=m}
 
 function list(tasks,ctx){
@@ -387,8 +393,53 @@ function draw(el){
   s.innerHTML=g+m+xl;
 }
 
+// أوقات الصلاة بطريقة أم القرى: الفجر 18.5°، العشاء بعد المغرب بـ 90 دقيقة (120 في رمضان)، العصر بالمذهب الجمهوري.
+const CITIES=[["الرياض",24.7136,46.6753],["مكة المكرمة",21.3891,39.8579],["المدينة المنورة",24.5247,39.5692],["جدة",21.4858,39.1925],["الدمام",26.4207,50.0888],["الخبر",26.2172,50.1971],["الأحساء",25.3833,49.5867],["الجبيل",27.0046,49.646],["بريدة",26.326,43.975],["عنيزة",26.0844,43.9935],["الطائف",21.2703,40.4158],["أبها",18.2164,42.5053],["خميس مشيط",18.3,42.7333],["تبوك",28.3835,36.5662],["حائل",27.5114,41.7208],["جازان",16.8892,42.5511],["نجران",17.4933,44.1277],["الباحة",20.0129,41.4677],["سكاكا",29.9697,40.2064],["عرعر",30.9753,41.0381],["ينبع",24.0895,38.0618],["حفر الباطن",28.4328,45.9708]];
+const NOFF={fajr:35,dhuhr:30,asr:30,maghrib:20,isha:25};
+const mkN=()=>({city:"الرياض",lat:24.7136,lng:46.6753,off:{...NOFF}});
+const NS=()=>S.ntf||(S.ntf=mkN());
+const okN=v=>v&&typeof v.lat==="number"&&typeof v.lng==="number"?{city:v.city||"",lat:v.lat,lng:v.lng,off:{...NOFF,...(v.off||{})}}:mkN();
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI,fixH=h=>((h%24)+24)%24;
+function sunPos(jd){const D=jd-2451545,g=rad((357.529+.98560028*D)%360),q=(280.459+.98564736*D)%360,L=rad((q+1.915*Math.sin(g)+.02*Math.sin(2*g))%360),e=rad(23.439-.00000036*D);
+  return{dec:Math.asin(Math.sin(e)*Math.sin(L)),eqt:q/15-fixH(deg(Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)))/15)}}
+function prayTimes(k,lat,lng){
+  const d=parse(k),y=d.getFullYear(),m=d.getMonth()+1,dd=d.getDate(),Y=m<=2?y-1:y,Mo=m<=2?m+12:m,A=Math.floor(Y/100);
+  const jd0=Math.floor(365.25*(Y+4716))+Math.floor(30.6001*(Mo+1))+dd+2-A+Math.floor(A/4)-1524.5,la=rad(lat);
+  const noon=t=>fixH(12-sunPos(jd0+t/24).eqt-lng/15);
+  const ha=(alt,t)=>{const s=sunPos(jd0+t/24);return deg(Math.acos((Math.sin(rad(alt))-Math.sin(s.dec)*Math.sin(la))/(Math.cos(s.dec)*Math.cos(la))))/15};
+  const at=(alt,t,dir)=>{let r=noon(t)+dir*ha(alt,t);return noon(r)+dir*ha(alt,r)};
+  const asrAlt=t=>{const s=sunPos(jd0+t/24);return deg(Math.atan(1/(1+Math.tan(Math.abs(la-s.dec)))))};
+  const dh=noon(noon(12)),sset=at(-.833,18,1),fj=at(-18.5,5,-1),as=(()=>{let r=noon(15)+ha(asrAlt(15),15);return noon(r)+ha(asrAlt(r),r)})();
+  const T=h=>new Date(Date.UTC(y,m-1,dd)+Math.ceil(h*60)*6e4);
+  return{fajr:T(fj),dhuhr:T(dh+1/60),asr:T(as),maghrib:T(sset),isha:T(sset+(hij(k).month===9?2:1.5))};
+}
+const hm=t=>t.toLocaleTimeString("ar-SA-u-nu-latn",{hour:"numeric",minute:"2-digit"});
+const icsT=t=>t.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+function makeIcs(){
+  const N=NS(),from=today(),end=addD(S.start,TOTAL-1),n=Math.max(1,diff(from,end)+1),L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//bader//prayer//AR","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:بدر · بعد الصلاة"],st=icsT(new Date());
+  for(let i=0;i<n;i++){const k=addD(from,i),P=prayTimes(k,N.lat,N.lng);
+    SEC.forEach(([s,name])=>{const t=new Date(P[s].getTime()+N.off[s]*6e4),e=new Date(t.getTime()+5*6e4);
+      L.push("BEGIN:VEVENT","UID:bader-"+k+"-"+s+"@bader","DTSTAMP:"+st,"DTSTART:"+icsT(t),"DTEND:"+icsT(e),"SUMMARY:بعد صلاة "+name+" 🌕","DESCRIPTION:وقت مهام "+name+" في بدر","TRANSP:TRANSPARENT","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:بعد صلاة "+name,"TRIGGER:PT0M","END:VALARM","END:VEVENT")})}
+  L.push("END:VCALENDAR");return{text:L.join("\r\n")+"\r\n",n};
+}
+async function exportIcs(){
+  const{text,n}=makeIcs(),name="bader-prayer-alerts.ics",file=new File([text],name,{type:"text/calendar"});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})&&/iP(hone|ad|od)/.test(navigator.userAgent)){await navigator.share({files:[file]});return}}catch(e){if(e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
+  setStatus(`جهّزت ${n} يوم من التنبيهات (${n*5} تنبيه)`);
+}
+function ntfHtml(){
+  const N=NS(),P=prayTimes(today(),N.lat,N.lng),known=CITIES.some(c=>c[0]===N.city);
+  return `<h3>تنبيهات بعد الصلاة</h3><p class="note">يحسب أوقات الأذان بتقويم أم القرى، ويضيف تنبيه بعد كل صلاة في تقويم جوالك. التنبيهات تشتغل حتى لو التطبيق مقفل وبدون إنترنت.</p>
+  <div class="field nt"><label for="ncity">المدينة</label><div class="loc"><select id="ncity">${known?"":`<option selected>${esc(N.city||"موقعي")}</option>`}${CITIES.map(c=>`<option${c[0]===N.city?" selected":""}>${c[0]}</option>`).join("")}</select><button class="btn" data-a="geo">📍 موقعي</button></div>
+  <div class="nr hd"><span>الصلاة</span><span>بعد (دقيقة)</span><span>اليوم: الأذان ← التنبيه</span></div>
+  ${SEC.map(([s,name])=>`<div class="nr"><b>${name}</b><input class="noff" data-s="${s}" type="number" inputmode="numeric" min="0" max="180" value="${N.off[s]}" aria-label="دقائق التنبيه بعد أذان ${name}"><span>${hm(P[s])} ← <b>${hm(new Date(P[s].getTime()+N.off[s]*6e4))}</b></span></div>`).join("")}
+  <button class="btn" data-a="ics">أضف التنبيهات للتقويم</button>
+  <p class="note">يضيف التنبيهات من اليوم إلى نهاية المشروع. في الآيفون: اضغط الزر، ثم اختر «التقويم» أو افتح الملف واضغط «إضافة الكل». إذا غيّرت المدينة أو الدقائق، احذف تقويم «بدر · بعد الصلاة» القديم وأضفها من جديد.</p></div>`;
+}
+
 function viewSettings(){
-  $("head").innerHTML=`<h1>الإعدادات</h1><div class="sub">تاريخ البداية وأهداف القدرات وقائمة المهام اليومية الثابتة</div>`;
+  $("head").innerHTML=`<h1>الإعدادات</h1><div class="sub">تاريخ البداية وأهداف القدرات والمهام الثابتة وتنبيهات الصلاة</div>`;
   $("view").innerHTML=`<div class="field"><label for="start">تاريخ بداية المشروع</label><p class="note" style="margin-top:0">اختر اليوم من التقويم، ويطلع لك تحت بالهجري.</p><input type="date" id="start" value="${esc(S.start)}"><p class="note">البداية: ${fmt(S.start,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}<br>النهاية: ${fmt(addD(S.start,TOTAL-1),{weekday:"long",day:"numeric",month:"long",year:"numeric"})} · ${TOTAL} يوم</p></div>
   <h3>أهداف القدرات</h3><p class="note">عدّل الاسم أو العدد الكلي أو الوحدة، أو أضف هدف جديد. التقدم اللي سجلته يبقى كما هو.</p>
   <div class="field"><div class="gs hd"><span>الهدف</span><span>العدد الكلي</span><span>الوحدة</span><span></span></div>
@@ -397,6 +448,7 @@ function viewSettings(){
   <h3>القوائم اليومية الثابتة</h3><p class="note">تطلع تلقائياً في كل يوم ما عدّلته بنفسك. الأيام اللي عدّلت فيها تحتفظ بمهامها.</p>
   <div class="crumbs">${["wk","we"].map(g=>`<button data-a="tg" data-g="${g}" style="${g===tg?"font-weight:700;text-decoration:none":""}">${GN[g]}</button>`).join("")}</div>
   ${list(S.tpls[tg],"tpl")}
+  ${ntfHtml()}
   <div class="field"><label>طبّق القائمة الثابتة على اليوم</label><p class="note">يمسح تعديلات اليوم ويرجّع القائمة الثابتة.</p><button class="btn" data-a="reset">طبّق على اليوم</button></div><p class="status" id="status"></p>`;
 }
 
@@ -447,6 +499,9 @@ document.addEventListener("click",e=>{
   else if(a==="day"){sel=b.dataset.k;location.hash="today";render();scrollTo(0,0)}
   else if(a==="tog")edit(b.dataset.s,b.dataset.i,(T,s,i)=>{if(i>-1)T[s][i].done=!T[s][i].done});
   else if(a==="del")edit(b.dataset.s,b.dataset.i,(T,s,i)=>{if(i>-1)T[s].splice(i,1)});
+  else if(a==="ics")exportIcs();
+  else if(a==="geo"&&mode!=="loading"){if(!navigator.geolocation)return setStatus("الموقع غير متاح في هذا المتصفح");setStatus("جاري تحديد موقعك…");
+    navigator.geolocation.getCurrentPosition(p=>{S.ntf={...NS(),city:"موقعي",lat:+p.coords.latitude.toFixed(4),lng:+p.coords.longitude.toFixed(4)};saveSet();setStatus("تم تحديث الأوقات على موقعك")},()=>setStatus("ما قدرت أحدد موقعك، اختر المدينة من القائمة"),{timeout:15000})}
   else if(a==="reset"&&mode!=="loading"){saveDay(today(),fromTpl(today()));setStatus("تم تطبيق القائمة على اليوم")}
 });
 document.addEventListener("change",e=>{
@@ -456,6 +511,8 @@ document.addEventListener("change",e=>{
   else if(t.classList.contains("gset")&&mode!=="loading"){const x=G.items.find(i=>i.id===t.dataset.id);if(!x)return;const f=t.dataset.f;
     if(f==="total"){const n=Math.round(+t.value);if(n>=1){x.total=n;x.done=Math.min(x.done,n)}}else{const v=t.value.trim();if(v||f==="unit")x[f]=v}saveG()}
   else if(t.classList.contains("gin")){const x=G.items.find(i=>i.id===t.dataset.id);if(x&&t.value!=="")gAdd(x.id,Math.round(+t.value)-x.done)}
+  else if(t.id==="ncity"&&mode!=="loading"){const c=CITIES.find(c=>c[0]===t.value);if(c){S.ntf={...NS(),city:c[0],lat:c[1],lng:c[2]};saveSet()}}
+  else if(t.classList.contains("noff")&&mode!=="loading"){const v=Math.round(+t.value);if(t.value!==""&&v>=0&&v<=180){S.ntf={...NS(),off:{...NS().off,[t.dataset.s]:v}};saveSet()}else render()}
   else if(t.id==="start"&&t.value&&mode!=="loading"){S.start=t.value;pm=pw=null;saveSet()}
 });
 document.addEventListener("submit",e=>{
@@ -471,7 +528,7 @@ addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 function loadLocal(){
   mode="local";
   try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith("j5:"))continue;const v=JSON.parse(localStorage.getItem(k)),id=k.slice(3);
-    if(id==="settings")S={start:v.start||S.start,tpls:v.tpls&&v.tpls.wk?v.tpls:S.tpls};else if(id==="goals")G=okG(v);else if(id==="htasks")HT=okHT(v);else if(id[0]==="h")H[id.slice(1)]=v;else if(id[0]==="d")days[id.slice(1)]=v}}catch(e){}
+    if(id==="settings")S={start:v.start||S.start,tpls:v.tpls&&v.tpls.wk?v.tpls:S.tpls,ntf:okN(v.ntf)};else if(id==="goals")G=okG(v);else if(id==="htasks")HT=okHT(v);else if(id[0]==="h")H[id.slice(1)]=v;else if(id[0]==="d")days[id.slice(1)]=v}}catch(e){}
   render();
 }
 
@@ -487,7 +544,7 @@ render();
     col.onSnapshot(snap=>{
       clearTimeout(timer);
       const nd={},nh={};
-      snap.docs.forEach(d=>{const v=d.data();if(d.id==="settings")S={start:v.start||S.start,tpls:v.tpls&&v.tpls.wk?v.tpls:S.tpls};else if(d.id==="goals")G=okG(v);else if(d.id==="htasks")HT=okHT(v);else if(d.id[0]==="h")nh[d.id.slice(1)]=v;else if(d.id[0]==="d")nd[d.id.slice(1)]=v});
+      snap.docs.forEach(d=>{const v=d.data();if(d.id==="settings")S={start:v.start||S.start,tpls:v.tpls&&v.tpls.wk?v.tpls:S.tpls,ntf:okN(v.ntf)};else if(d.id==="goals")G=okG(v);else if(d.id==="htasks")HT=okHT(v);else if(d.id[0]==="h")nh[d.id.slice(1)]=v;else if(d.id[0]==="d")nd[d.id.slice(1)]=v});
       days=nd;H=nh;mode="db";render();
     },()=>{clearTimeout(timer);loadLocal()});
   }catch(e){loadLocal()}
