@@ -23,6 +23,62 @@ button{cursor:pointer}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* شاشة اليوم: سماء فوق ومهام الصلوات تحت، في شاشة واحدة بدون تمرير */
+body.one{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-bottom:var(--tb,70px)}
+body.one>.top{display:none}
+#sky{display:none;position:relative;flex:1 1 0;min-height:200px;max-height:600px;overflow:hidden;color:#fff;background:#0b1230}
+body.one #sky{display:block}
+body.one #view{flex:0 1 auto;width:100%;overflow-y:auto;padding-bottom:6px}
+#sky>svg{position:absolute;inset:0;width:100%;height:100%}
+#land{top:auto!important;bottom:0!important}
+.sh{position:absolute;inset:8px 16px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;z-index:3;text-shadow:0 1px 6px #0007}
+.sh .sb{display:block;font:700 24px/1.15 "Reem Kufi",sans-serif}
+.sh small{display:block;font-size:13px;opacity:.9}
+.dn{display:flex;align-items:center;gap:2px;font-size:15px;white-space:nowrap}
+.dn button{width:36px;height:36px;border:0;border-radius:50%;background:#0b123055;color:#fff;font-size:17px}
+#sback{position:absolute;top:50px;left:16px;z-index:3;height:32px;border:0;border-radius:16px;padding:0 14px;background:var(--acc);color:var(--bg);font-weight:700;font-size:14px}
+.node{position:absolute;display:flex;flex-direction:column;align-items:center;width:84px;margin:-20px -42px;padding:13px 0 0;gap:14px;border:0;background:none;color:#fff;font-size:14px;line-height:1.3;text-shadow:0 1px 5px #000a;z-index:2}
+.node.r,.node.l{flex-direction:row;width:106px;height:26px;margin:-13px 0;padding:0 7px;gap:8px}
+.node.r{margin-inline-start:-14px}.node.l{justify-content:flex-end;margin-inline-end:-14px}.node.l i{order:2}
+.node.a{gap:20px;width:120px;height:44px;margin-block:-22px}
+.node i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:#0b1230}
+#rise i{width:8px;height:8px;border:0;background:#fff;margin:0 3px}
+.node.past i{background:#fff}
+.node b{font-weight:700;margin-inline-end:4px}#rise b{font-weight:500}
+.node span{white-space:nowrap;font-variant-numeric:tabular-nums}
+#smoon{position:absolute;width:52px;height:52px;margin:-26px;scale:var(--z);border-radius:50%;background:radial-gradient(circle at 64% 66%,#d9bf7c99 0 5px,transparent 6px),radial-gradient(circle at 36% 40%,#d9bf7c88 0 4px,transparent 5px),radial-gradient(circle at 60% 28%,#d9bf7c77 0 3px,transparent 4px),radial-gradient(circle at 38% 34%,#fffaf0,#efd893);pointer-events:none}
+#sun{position:absolute;width:54px;height:54px;margin:-27px;scale:var(--z);border-radius:50%;pointer-events:none}
+#count{position:absolute;inset-inline:0;translate:0 -50%;text-align:center;z-index:1;text-shadow:0 1px 8px #0007;pointer-events:none}
+#count p{margin:0;font-size:14px;line-height:1.3}
+#time{direction:ltr;font-weight:700;font-size:calc(22px + 18px*var(--z));line-height:1.15;font-variant-numeric:tabular-nums}
+.low #next,.low .a span{display:none}.low #count{margin-top:12px}
+.pbar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0 2px}.pbar i{display:block;height:100%;background:var(--acc)}
+.pr{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;align-items:center;gap:6px;border-top:1px solid var(--line);padding:5px 0;min-height:54px}
+.pbar+.pr{border-top:0}
+.pr.on{background:var(--card);box-shadow:0 0 0 100vmax var(--card);clip-path:inset(0 -100vmax)}
+.pr h2{margin:0;font-size:17px;line-height:1.2}
+.pr h2 small{display:block;font-size:13px;font-weight:500;color:var(--mute)}
+.pr.on h2{color:var(--acc)}
+.pr>div{display:flex;flex-wrap:wrap;gap:6px}
+.pr .none{color:var(--mute);font-size:14px}
+.pc{display:flex;align-items:center;gap:7px;min-height:42px;border:1px solid var(--line);border-radius:21px;background:var(--card);padding:3px 9px 3px 13px;font-size:15px;line-height:1.25;text-align:start;overflow-wrap:anywhere}
+.pr.on .pc{background:var(--bg)}
+.pc i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center}
+.pc svg{width:13px;opacity:0}
+.pc[aria-pressed=true]{color:var(--mute);text-decoration:line-through}
+.pc[aria-pressed=true] i{background:var(--c)}
+.pc[aria-pressed=true] svg{opacity:1}
+.ped{width:44px;height:44px;border:0;background:none;color:var(--acc);font-size:26px;line-height:1}
+.tight .pr{min-height:0;padding:2px 0;gap:4px}.tight .pc{min-height:32px;font-size:14px;padding:1px 7px 1px 10px}.tight .pr>div{gap:4px}.tight .ped{height:36px}.tight .pr h2{font-size:15px}
+#sheet{width:min(100% - 24px,460px);border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);padding:14px}
+#sheet::backdrop{background:#050a1fbb}
+#sheet header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#sheet h2{margin:0;font-size:20px}
+.sx{height:44px;border:0;border-radius:12px;padding:0 16px;background:none;color:var(--acc);font-weight:700}
+#sbody{max-height:55vh;overflow:auto;margin-top:6px}
+#sbody .add{padding:10px 0 0}
+</style>
 </head>
 <body>
 
@@ -83,7 +139,27 @@ button{cursor:pointer}
 .empty{padding:12px 16px;color:var(--mute);font-size:14px}
 .note{font-size:13px;color:var(--mute);margin:14px 4px 0}
 </style>
+<section id="sky" aria-label="سماء اليوم">
+  <svg id="arc" aria-hidden="true"></svg>
+  <div id="sun"></div><div id="smoon"></div>
+  <header class="sh"><div><span class="sb">بدر</span><small id="spro"></small></div><div class="dn"><button data-a="prev" aria-label="اليوم السابق">→</button><span id="sdate"></span><button data-a="next" aria-label="اليوم التالي">←</button></div></header>
+  <button id="sback" data-a="now" hidden>ارجع لليوم</button>
+  <div id="nodes"></div>
+  <div id="count"><p id="next"></p><div id="time"></div></div>
+  <svg id="land" viewBox="205 0 390 230" aria-hidden="true">
+    <path id="far" d="M-1600 24C-900 50 -400 0 0 30C150 6 300 44 420 28S680 8 800 30C1200 50 1700 4 2400 28V231H-1600Z"/>
+    <g id="town" transform="translate(0 40)">
+      <path d="M205 190V112h52V96l5-9 5 9 5-9 5 9 5-9 5 9 5-9 5 9v28h34V104l5-8 5 8 5-8 5 8 5-8 5 8 5-8 5 8 5-8 5 8v24h30V190Z"/>
+      <path d="M424 190V62h4V50h-5v-7h8l7-26 7 26h8v7h-5v12h4V190Z"/>
+      <path d="M452 190V106q0-26 32-34 32 8 32 34h14V96l5-8 5 8 5-8 5 8 5-8 5 8 5-8 5 8v26h36v68Z"/>
+    </g>
+    <g id="win" transform="translate(0 40)"><path d="M222 126h9v14h-9zM274 112h8v13h-8zM290 112h8v13h-8zM325 130h9v13h-9zM350 122h8v13h-8zM366 122h8v13h-8zM434 70h8v12h-8zM476 104q8-12 16 0v18h-16zM544 112h8v13h-8zM562 112h8v13h-8zM596 134h9v12h-9z"/></g>
+    <path fill="#0b1230" d="M-1600 190C-900 150 -400 214 0 198Q140 162 300 192T590 190C900 176 1500 214 2400 184V231H-1600Z"/>
+  </svg>
+  <svg id="under" aria-hidden="true"></svg>
+</section>
 <main class="wrap" id="view"></main>
+<dialog id="sheet" aria-labelledby="sst"><header><h2 id="sst"></h2><button type="button" class="sx" data-a="sclose">تم</button></header><div id="sbody"></div><p class="status" id="status"></p></dialog>
 
 <style>
 .crumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px;font-size:15px}
@@ -273,7 +349,21 @@ function headToday(){
   <div class="nav"><button data-a="prev" aria-label="اليوم السابق">→</button>${t?"":`<button data-a="now">اليوم</button>`}<button data-a="next" aria-label="اليوم التالي">←</button><span class="sp"></span><span class="pc">${d}/${a} · <b>${a?Math.round(d/a*100):0}%</b></span><button data-a="ed" aria-pressed="${ed}">${ed?"تم":"✎ تعديل"}</button></div>`;
 }
 
-function viewToday(){headToday();$("view").innerHTML=list(tasksOf(sel),"day")+`<p class="status" id="status"></p>`}
+let ek="";
+const SKY={now:()=>"",fit:()=>{}};
+const CK=`<svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>`;
+function viewToday(){
+  const t=sel===today(),n=dayN(sel),T=tasksOf(sel),on=t?SKY.now():"";
+  $("sdate").textContent=fmt(sel,{weekday:"long",day:"numeric",month:"long"});
+  $("spro").textContent=n<1?`قبل بداية المشروع بـ ${1-n} يوم`:n>TOTAL?"بعد نهاية المشروع":`اليوم ${n} من ${TOTAL}`;
+  $("sback").hidden=t;
+  $("view").innerHTML=`<div class="pbar"><i style="width:${Math.round(pct(sel)*100)}%"></i></div>`+SEC.map(([s,name])=>{const L=T[s]||[],d=L.filter(x=>x.done).length;
+    return `<section class="pr${s===on?" on":""}" id="s-${s}" style="--c:var(--${s})"><h2>${name}<small>${L.length?d+" من "+L.length:""}</small></h2><div>${L.map(x=>`<button class="pc" data-a="tog" data-s="${s}" data-i="${esc(x.id)}" aria-pressed="${!!x.done}"><i>${CK}</i>${esc(x.t)}</button>`).join("")||`<span class="none">ما فيه مهام</span>`}</div><button class="ped" data-a="sheet" data-s="${s}" aria-label="أضف أو عدّل مهام ${name}">+</button></section>`}).join("");
+  if(ek){const L=T[ek]||[],nm=SNAME[ek];
+    $("sst").textContent="مهام "+nm+(t?"":" · "+fmt(sel,{weekday:"long",day:"numeric",month:"long"}));$("sheet").style.setProperty("--c",`var(--${ek})`);
+    $("sbody").innerHTML=(L.length?"":`<div class="empty">ما فيه مهام في هذا الوقت</div>`)+L.map(x=>`<div class="task"><span class="t">${esc(x.t)}</span><select class="mv" data-a="mv" data-s="${ek}" data-i="${esc(x.id)}" aria-label="انقل ${esc(x.t)} إلى">${SEC.map(([o,on2])=>`<option value="${o}"${o===ek?" selected":""}>${on2}</option>`).join("")}</select><button class="del" data-a="del" data-s="${ek}" data-i="${esc(x.id)}" aria-label="احذف ${esc(x.t)}">×</button></div>`).join("")+`<form class="add" data-s="${ek}"><input placeholder="أضف مهمة في ${nm}" aria-label="مهمة جديدة في ${nm}"><button>أضف</button></form>`}
+  requestAnimationFrame(SKY.fit);
+}
 
 function viewPlan(){
   const cm=monthOf(today()),cw=weekOf(today());
@@ -452,6 +542,81 @@ function viewSettings(){
   <div class="field"><label>طبّق القائمة الثابتة على اليوم</label><p class="note">يمسح تعديلات اليوم ويرجّع القائمة الثابتة.</p><button class="btn" data-a="reset">طبّق على اليوم</button></div><p class="status" id="status"></p>`;
 }
 
+// السماء: أوقات الصلاة في الرياض، والشمس تمشي من الشرق (يمين) إلى الغرب (يسار) والظهر في أعلى القوس
+{
+const riy=()=>new Date(Date.now()+108e5); // توقيت الرياض، يُقرأ بدوال UTC
+const HM=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn",{month:"numeric",timeZone:"UTC"});
+// بالدقائق من منتصف الليل: الفجر 18.5°، العشاء بعد المغرب بـ 90 دقيقة (120 في رمضان)
+function times(d){
+  const LAT=24.7136,LON=46.6753,r=Math.PI/180,sin=x=>Math.sin(x*r),cos=x=>Math.cos(x*r);
+  const n=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),9)/864e5-10957.5;
+  const g=357.529+.98560028*n,q=280.459+.98564736*n,L=q+1.915*sin(g)+.02*sin(2*g),e=23.439-3.6e-7*n;
+  const dec=Math.asin(sin(e)*sin(L))/r;
+  let ra=Math.atan2(cos(e)*sin(L),cos(L))/r/15,eq=(q/15-ra)%24;if(eq>12)eq-=24;if(eq<-12)eq+=24;
+  const noon=15-LON/15-eq;
+  const ha=a=>Math.acos((sin(a)-sin(LAT)*sin(dec))/(cos(LAT)*cos(dec)))/r/15;
+  const as=Math.atan(1/(1+Math.tan(Math.abs(LAT-dec)*r)))/r,m=x=>Math.round(x*60);
+  const mg=m(noon+ha(-.833)),ram=parseInt(HM.format(d),10)===9;
+  return{fajr:m(noon-ha(-18.5)),rise:m(noon-ha(-.833)),dhuhr:m(noon)+1,asr:m(noon+ha(as)),maghrib:mg,isha:mg+(ram?120:90)};
+}
+const tm=m=>{m=Math.floor(m)%1440;const h=Math.floor(m/60);return(h%12||12)+":"+String(m%60).padStart(2,"0")};
+let T,TF,dk="",cur=null,W=0,A=0,HZ=0,B=1,DIP=8;
+const on=()=>document.body.classList.contains("one");
+function sday(){
+  const d=riy();dk=d.toISOString().slice(0,10);T=times(d);TF=times(new Date(+d+864e5)).fajr+1440;
+  const row=(n,m)=>`<i></i><span><b>${n}</b>${tm(m)}</span>`,side={fajr:" r",asr:" l a",maghrib:" l",isha:" l"};
+  $("nodes").innerHTML=SEC.map(([k,n])=>`<button class="node${side[k]||""}" data-a="sheet" data-s="${k}" aria-label="مهام ${n}">${row(n,T[k])}</button>`).join("")+`<div class="node r" id="rise">${row("الشروق",T.rise)}</div>`;
+}
+// ألوان السماء: [الوقت، أعلى، وسط، الأفق، الكثبان، البيوت، النجوم]
+const keys=()=>[[-1,"#050a1f","#0d1738","#1c2856","#182248","#101838",1],[T.fajr-50,"#050a1f","#0d1738","#1c2856","#182248","#101838",1],[T.fajr+10,"#0b1744","#2b3a7c","#8a6a96","#2f3568","#161d42",.7],[T.rise,"#23508f","#6b75a8","#eda27f","#7d6480","#38325a",.05],[T.rise+70,"#1e69ac","#3f8ac0","#a9cbd8","#b08d6c","#79583f",0],[T.dhuhr,"#165fa6","#2f82c0","#93c4dd","#c49a68","#8c6440",0],[T.asr,"#1f5f9c","#4c83ab","#dcb983","#b98650","#7e5434",0],[T.maghrib-25,"#28447f","#8a6283","#f0a05c","#955a48","#4f3040",0],[T.maghrib+4,"#1b2a63","#7b3f6b","#e8694a","#6b3a50","#2c2145",.15],[T.maghrib+40,"#0c1540","#33296a","#84446f","#372a58","#171a40",.6],[T.isha,"#070d28","#141d4a","#2c2e66","#1c2550","#111938",1],[1441,"#050a1f","#0d1738","#1c2856","#182248","#101838",1]];
+const mix=(a,b,f)=>"#"+[1,3,5].map(i=>{const x=parseInt(a.substr(i,2),16),y=parseInt(b.substr(i,2),16);return Math.round(x+(y-x)*f).toString(16).padStart(2,"0")}).join("");
+const at=a=>[W/2-A*Math.sin(a*Math.PI/180),HZ-B*Math.cos(a*Math.PI/180)]; // -90 الشرق، 0 كبد السماء، 90 الغرب
+const lerp=(m,a,b,x,y)=>x+(y-x)*(m-a)/(b-a);
+const sunA=m=>m<T.rise?lerp(m,T.fajr,T.rise,-90-DIP,-90):m<T.dhuhr?lerp(m,T.rise,T.dhuhr,-90,0):m<T.maghrib?lerp(m,T.dhuhr,T.maghrib,0,90):lerp(m,T.maghrib,T.isha,90,90+DIP);
+const seg=(a,b)=>"M"+Array.from({length:41},(_,i)=>at(a+(b-a)*i/40).map(v=>v.toFixed(1)).join(" ")).join("L");
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+const stars=Array.from({length:90},()=>[rnd(),rnd()*420,rnd()*1.1+.4]);
+function layout(){
+  const sk=$("sky"),H=sk.clientHeight;if(!on()||!H)return;
+  const LH=Math.max(70,Math.min(200,H*.34)),k=LH/230,z=Math.max(.62,Math.min(1,H/460));
+  W=sk.clientWidth;A=Math.min(W/2-30,290);HZ=H-LH+36*k+3;B=HZ-(56+27*z);DIP=Math.asin(Math.min(.5,25/B))*180/Math.PI;
+  sk.style.setProperty("--z",z);$("count").style.top=(HZ-B*.36)+"px";$("land").style.height=LH+"px";
+  $("arc").innerHTML=`<g id="stars" fill="#fff">${stars.map(s=>`<circle cx="${s[0]*W}" cy="${s[1]/420*HZ}" r="${s[2]}"/>`).join("")}</g><path d="${seg(-90,90)}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>`;
+  $("under").innerHTML=[-1,1].map(q=>`<path d="${seg(90*q,(90+DIP)*q)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 5"/>`).join("");
+  $("land").setAttribute("viewBox",`${400-W/k/2} 0 ${W/k} 230`);
+  document.querySelectorAll(".node").forEach((b,i)=>{const[x,y]=at(sunA(i<5?T[SEC[i][0]]:T.rise));b.style.top=y+"px";if(b.classList.contains("r"))b.style.right=W-x+"px";else b.style.left=x+"px"});
+}
+function paint(){
+  if(!on()||!W)return;
+  const r=riy(),m=r.getUTCHours()*60+r.getUTCMinutes()+r.getUTCSeconds()/60;
+  if(r.toISOString().slice(0,10)!==dk){sday();layout()}
+  const K=keys();let i=0;while(i<K.length-2&&m>=K[i+1][0])i++;
+  const a=K[i],b=K[i+1],f=Math.max(0,Math.min(1,(m-a[0])/(b[0]-a[0]))),c=j=>mix(a[j],b[j],f);
+  $("sky").style.background=`linear-gradient(${c(1)},${c(2)} 48%,${c(3)} 82%)`;
+  $("far").setAttribute("fill",c(4));$("town").setAttribute("fill",c(5));
+  const st=a[6]+(b[6]-a[6])*f;$("stars").setAttribute("opacity",st*.9);
+  $("win").setAttribute("fill",mix("#2a1f2c","#ffd98a",Math.min(1,st*1.6)));
+  const V=SEC.map(([k])=>T[k]),n=V.findIndex(v=>m<v),now=n<0?"isha":n?SEC[n-1][0]:"";
+  // الشمس نهارًا، والبدر يطلع من الشرق مع المغرب ويغيب مع الشروق
+  const su=$("sun").style,mo=$("smoon").style,up=m>T.fajr&&m<T.isha,sa=sunA(m),[sx,sy]=at(sa),low=Math.min(1,Math.abs(sa)/90)**4;
+  su.display=up?"":"none";su.left=sx+"px";su.top=sy+"px";
+  su.background=`radial-gradient(circle,${mix("#fffdf0","#ffe2a0",low)} 20%,${mix("#ffe07a","#ff9a4d",low)})`;su.boxShadow=`0 0 34px 10px ${mix("#ffe9a0","#ff8a4a",low)}88`;
+  const nt=m>=T.maghrib||m<T.rise;mo.display=nt?"":"none";
+  if(nt){const[x,y]=at(lerp(m<T.rise?m+1440:m,T.maghrib,T.rise+1440,-90,90));mo.left=x+"px";mo.top=y+"px";mo.boxShadow=`0 0 ${14+30*st}px ${3+7*st}px rgba(241,220,156,${.2+.3*st})`}
+  document.querySelectorAll(".node").forEach((e,j)=>e.classList.toggle("past",j<5&&m>=V[j]));
+  const nx=n<0?0:n,left=Math.max(0,Math.ceil(((n<0?TF:V[n])-m)*60-.001)),zz=v=>String(v).padStart(2,"0");
+  $("next").textContent=`باقي على ${SEC[nx][1]}`;
+  $("time").textContent=`${zz(Math.floor(left/3600))}:${zz(Math.floor(left/60)%60)}:${zz(left%60)}`;
+  if(now!==cur){cur=now;SEC.forEach(([k])=>{const e=$("s-"+k);if(e)e.classList.toggle("on",k===now&&sel===today())})}
+}
+SKY.now=()=>cur||"";
+// إذا زادت المهام نضغط الصفوف قبل ما نلجأ للتمرير
+SKY.fit=()=>{const v=$("view"),sk=$("sky");v.classList.remove("tight");if(!on())return;if(v.scrollHeight>v.clientHeight+1||sk.clientHeight<300)v.classList.add("tight");sk.classList.toggle("low",sk.clientHeight<275)};
+sday();
+const sro=new ResizeObserver(()=>{layout();paint()});sro.observe($("sky"));
+addEventListener("resize",()=>SKY.fit());document.fonts?.ready.then(()=>SKY.fit());
+setInterval(paint,1000);
+}
 function view(){const h=location.hash.slice(1);return["today","plan","report","health","settings"].includes(h)?h:"today"}
 function moon(){
   const n=dayN(today()),f=Math.min(1,Math.max(0,n/TOTAL)),r=40,ph=Math.max(.06,f);
@@ -463,6 +628,7 @@ function moon(){
 }
 function render(){
   build();const v=view();moon();
+  document.body.classList.toggle("one",v==="today");document.body.style.setProperty("--tb",document.querySelector(".tabs").offsetHeight+"px");
   document.querySelectorAll(".tabs a").forEach(a=>a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   if(v==="plan")viewPlan();else if(v==="report")viewReport();else if(v==="health")viewHealth();else if(v==="settings")viewSettings();else viewToday();
   if(mode==="loading")setStatus("جاري تحميل بياناتك…");else if(mode==="local"&&v!=="today")setStatus("البيانات محفوظة على هذا الجهاز فقط.");
@@ -483,6 +649,8 @@ document.addEventListener("click",e=>{
   else if(a==="now"){sel=today();render()}
   else if(a==="ed"){ed=!ed;addS=null;render()}
   else if(a==="adds"){addS=addS===b.dataset.s?null:b.dataset.s;render();const i=addS&&document.querySelector(`form.add[data-s="${addS}"] input`);if(i)i.focus()}
+  else if(a==="sheet"){ek=b.dataset.s;render();if(!$("sheet").open)$("sheet").showModal()}
+  else if(a==="sclose")$("sheet").close();
   else if(a==="pm"){pm=b.dataset.m?+b.dataset.m:null;pw=null;render()}
   else if(a==="hprev"){hsel=addD(hsel,-1);render()}
   else if(a==="hnext"){hsel=addD(hsel,1);render()}
@@ -523,6 +691,7 @@ document.addEventListener("submit",e=>{
   edit(f.dataset.s,null,T=>{(T[f.dataset.s]=T[f.dataset.s]||[]).push(view()==="settings"?{id:uid(),t:v}:{id:uid(),t:v,done:false})});
   const nf=document.querySelector(`form.add[data-s="${f.dataset.s}"] input`);if(nf)nf.focus();
 });
+$("sheet").addEventListener("close",()=>{ek=""});
 addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 
 function loadLocal(){
