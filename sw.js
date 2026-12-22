@@ -1,6 +1,6 @@
 // بدر: يخزّن ملفات التطبيق ليفتح بدون إنترنت.
 // غيّر رقم الإصدار عند تعديل قائمة الملفات لإجبار تحديث الكاش.
-const CACHE = "bader-v1";
+const CACHE = "bader-v2";
 const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
