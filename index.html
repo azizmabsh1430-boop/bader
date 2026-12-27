@@ -512,11 +512,18 @@ function makeIcs(){
       L.push("BEGIN:VEVENT","UID:bader-"+k+"-"+s+"@bader","DTSTAMP:"+st,"DTSTART:"+icsT(t),"DTEND:"+icsT(e),"SUMMARY:بعد صلاة "+name+" 🌕","DESCRIPTION:وقت مهام "+name+" في بدر","TRANSP:TRANSPARENT","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:بعد صلاة "+name,"TRIGGER:PT0M","END:VALARM","END:VEVENT")})}
   L.push("END:VCALENDAR");return{text:L.join("\r\n")+"\r\n",n};
 }
+// الآيفون يعرض «إضافة الكل» للتقويم فقط إذا انفتح الملف كصفحة (text/calendar)، لا عبر المشاركة أو التنزيل.
+// نحفظ الملف في الكاش ويقدّمه sw.js كأنه من الخادم، وإذا ما فيه service worker نفتحه كرابط blob.
 async function exportIcs(){
-  const{text,n}=makeIcs(),name="bader-prayer-alerts.ics",file=new File([text],name,{type:"text/calendar"});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})&&/iP(hone|ad|od)/.test(navigator.userAgent)){await navigator.share({files:[file]});return}}catch(e){if(e.name==="AbortError")return}
-  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
+  const{text,n}=makeIcs(),type="text/calendar; charset=utf-8";
   setStatus(`جهّزت ${n} يوم من التنبيهات (${n*5} تنبيه)`);
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.controller&&self.caches){
+    const c=await caches.open("ics-bader");await c.put("bader-alerts.ics",new Response(text,{headers:{"Content-Type":type}}));
+    location.href="bader-alerts.ics?t="+Date.now();return}}catch(e){}
+  const u=URL.createObjectURL(new Blob([text],{type}));
+  if(/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>0)location.href=u;
+  else{const a=document.createElement("a");a.href=u;a.download="bader-prayer-alerts.ics";document.body.appendChild(a);a.click();a.remove()}
+  setTimeout(()=>URL.revokeObjectURL(u),6e4);
 }
 function ntfHtml(){
   const N=NS(),P=prayTimes(today(),N.lat,N.lng),known=CITIES.some(c=>c[0]===N.city);
@@ -525,7 +532,7 @@ function ntfHtml(){
   <div class="nr hd"><span>الصلاة</span><span>بعد (دقيقة)</span><span>اليوم: الأذان ← التنبيه</span></div>
   ${SEC.map(([s,name])=>`<div class="nr"><b>${name}</b><input class="noff" data-s="${s}" type="number" inputmode="numeric" min="0" max="180" value="${N.off[s]}" aria-label="دقائق التنبيه بعد أذان ${name}"><span>${hm(P[s])} ← <b>${hm(new Date(P[s].getTime()+N.off[s]*6e4))}</b></span></div>`).join("")}
   <button class="btn" data-a="ics">أضف التنبيهات للتقويم</button>
-  <p class="note">يضيف التنبيهات من اليوم إلى نهاية المشروع. في الآيفون: اضغط الزر، ثم اختر «التقويم» أو افتح الملف واضغط «إضافة الكل». إذا غيّرت المدينة أو الدقائق، احذف تقويم «بدر · بعد الصلاة» القديم وأضفها من جديد.</p></div>`;
+  <p class="note">يضيف التنبيهات من اليوم إلى نهاية المشروع. في الآيفون: اضغط الزر، وتطلع لك صفحة التقويم، اضغط فيها «إضافة الكل». إذا ما طلعت، افتح بدر من Safari واضغط الزر هناك. إذا غيّرت المدينة أو الدقائق، احذف تقويم «بدر · بعد الصلاة» القديم وأضفها من جديد.</p></div>`;
 }
 
 function viewSettings(){
