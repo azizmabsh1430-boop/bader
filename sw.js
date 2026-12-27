@@ -1,6 +1,6 @@
 // بدر: يخزّن ملفات التطبيق ليفتح بدون إنترنت.
 // غيّر رقم الإصدار عند تعديل قائمة الملفات لإجبار تحديث الكاش.
-const CACHE = "bader-v2";
+const CACHE = "bader-v3";
 const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
@@ -20,6 +20,12 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+
+  // ملف تنبيهات الصلاة: تجهّزه الصفحة في الكاش، ونقدّمه كصفحة text/calendar ليعرض الآيفون «إضافة الكل».
+  if (url.origin === location.origin && url.pathname.endsWith("/bader-alerts.ics")) {
+    e.respondWith(caches.open("ics-bader").then(c => c.match("bader-alerts.ics")).then(r => r || new Response("", { status: 404 })));
+    return;
+  }
 
   // الصفحة نفسها: من الشبكة أولاً لتصل التحديثات، ومن الكاش عند انقطاع الإنترنت.
   if (req.mode === "navigate") {
